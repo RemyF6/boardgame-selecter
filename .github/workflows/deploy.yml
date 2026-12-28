@@ -13,8 +13,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      ALWAYSDATA_HOST: ssh-boardgame-selector.alwaysdata.net
-      ALWAYSDATA_USER: boardgame-selector
+      ALWAYSDATA_HOST: ssh-somy.alwaysdata.net
+      ALWAYSDATA_USER: somy
     steps:
       - uses: actions/checkout@v4
 
@@ -52,4 +52,4 @@ jobs:
           ssh-keyscan -H "$ALWAYSDATA_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           # --exclude protège .htaccess/.htpasswd de la suppression par --delete
           rsync -avz --delete --exclude='.htaccess' --exclude='.htpasswd' dist/ "$ALWAYSDATA_USER@$ALWAYSDATA_HOST:www/"
-          echo "Site déployé sur https://boardgame-selector.alwaysdata.net"
+          echo "Site déployé sur https://somy.alwaysdata.net"
