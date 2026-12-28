@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Game } from '../data/games'
 import type { Player } from '../types'
 import { todayISO } from '../lib/format'
@@ -6,15 +6,18 @@ import { todayISO } from '../lib/format'
 interface Props {
   game: Game
   players: Player[]
+  error: string | null
   onClose: () => void
-  onSave: (date: string, playerIds: string[], newPlayerNames: string[]) => void
+  onSave: (date: string, playerIds: string[], newPlayerNames: string[]) => Promise<boolean>
 }
 
-export function RecordPlayModal({ game, players, onClose, onSave }: Props) {
+export function RecordPlayModal({ game, players, error, onClose, onSave }: Props) {
   const [date, setDate] = useState(todayISO())
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [newName, setNewName] = useState('')
   const [newPlayers, setNewPlayers] = useState<string[]>([])
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const submittingRef = useRef(false)
 
   const toggle = (id: string) => {
     setSelected((prev) => {
@@ -36,14 +39,31 @@ export function RecordPlayModal({ game, players, onClose, onSave }: Props) {
     setNewName('')
   }
 
-  const submit = () => {
-    onSave(date, [...selected], newPlayers)
+  const close = () => {
+    if (!submittingRef.current) onClose()
+  }
+
+  const submit = async () => {
+    if (!date || submittingRef.current) return
+    submittingRef.current = true
+    setIsSubmitting(true)
+
+    try {
+      const saved = await onSave(date, [...selected], newPlayers)
+      if (!saved) {
+        submittingRef.current = false
+        setIsSubmitting(false)
+      }
+    } catch {
+      submittingRef.current = false
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      onClick={onClose}
+      onClick={close}
     >
       <div
         className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-slate-800 p-5 shadow-2xl ring-1 ring-slate-600 sm:rounded-3xl"
@@ -53,11 +73,16 @@ export function RecordPlayModal({ game, players, onClose, onSave }: Props) {
           <img src={game.image} alt="" className="h-14 w-14 rounded-xl object-cover ring-1 ring-slate-600" />
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold text-slate-100">{game.name}</h2>
-            <p className="text-xs text-slate-400">
+            <p className="truncate text-xs text-slate-400">
               👥 {game.minPlayers}–{game.maxPlayers} · ⏱️ {game.durationMin} min
             </p>
           </div>
-          <button onClick={onClose} className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-700 hover:text-slate-200" aria-label="Fermer">
+          <button
+            onClick={close}
+            disabled={isSubmitting}
+            className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-700 hover:text-slate-200 disabled:opacity-40"
+            aria-label="Fermer"
+          >
             ✕
           </button>
         </div>
@@ -113,12 +138,19 @@ export function RecordPlayModal({ game, players, onClose, onSave }: Props) {
           </button>
         </div>
 
+        {error && (
+          <p className="mb-3 rounded-xl bg-red-950/50 p-3 text-sm text-red-200" role="alert">
+            {error}
+          </p>
+        )}
+
         <button
-          onClick={submit}
-          disabled={!date}
+          onClick={() => void submit()}
+          disabled={!date || isSubmitting}
+          aria-busy={isSubmitting}
           className="w-full rounded-xl bg-amber-400 px-4 py-3 text-base font-bold text-slate-900 transition hover:bg-amber-300 active:scale-[0.99] disabled:opacity-40"
         >
-          Enregistrer la partie
+          {isSubmitting ? 'Enregistrement…' : 'Enregistrer la partie'}
         </button>
       </div>
     </div>

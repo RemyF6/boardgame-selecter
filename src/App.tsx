@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
-import { GAMES, type Game } from './data/games'
-import type { AppState } from './types'
-import { loadState, saveState, uid } from './lib/storage'
+import { useMemo, useState } from 'react'
+import type { Game } from './data/games'
+import type { Player } from './types'
+import { decodeState, uid } from './lib/storage'
+import { appendPlay } from './lib/stateUpdates'
+import { useAppState } from './lib/useAppState'
 import { computeGameStats } from './lib/stats'
 import { GamesView } from './components/GamesView'
 import { StatsView } from './components/StatsView'
@@ -17,47 +19,50 @@ const TABS: Array<{ id: Tab; label: string; icon: string }> = [
 ]
 
 export default function App() {
-  const [state, setState] = useState<AppState>(loadState)
+  const { state, error, updateState, replaceState } = useAppState()
   const [tab, setTab] = useState<Tab>('games')
   const [recordingGame, setRecordingGame] = useState<Game | null>(null)
 
-  useEffect(() => saveState(state), [state])
-
   const gameStats = useMemo(() => computeGameStats(state.plays), [state.plays])
 
-  const recordPlay = (date: string, playerIds: string[], newPlayerNames: string[]) => {
-    if (!recordingGame) return
-    setState((prev) => {
-      const newPlayers = newPlayerNames.map((name) => ({ id: uid(), name }))
-      const allPlayerIds = [...playerIds, ...newPlayers.map((p) => p.id)]
-      return {
-        players: [...prev.players, ...newPlayers],
-        plays: [...prev.plays, { id: uid(), gameId: recordingGame.id, date, playerIds: allPlayerIds }],
-      }
-    })
-    setRecordingGame(null)
+  const deletePlay = (playId: string) => {
+    void updateState((prev) => ({ ...prev, plays: prev.plays.filter((play) => play.id !== playId) }))
   }
 
-  const deletePlay = (playId: string) => {
-    setState((prev) => ({ ...prev, plays: prev.plays.filter((p) => p.id !== playId) }))
+  const recordPlay = (date: string, playerIds: string[], newPlayerNames: string[]): Promise<boolean> => {
+    if (!recordingGame) return Promise.resolve(false)
+    const game = recordingGame
+    const candidates: Player[] = newPlayerNames.map((name) => ({ id: uid(), name }))
+    const playId = uid()
+
+    return updateState((prev) =>
+      appendPlay(prev, { playId, gameId: game.id, date, playerIds, candidates }),
+    ).then((saved) => {
+      if (saved) setRecordingGame(null)
+      return saved
+    })
   }
 
   const addPlayer = (name: string) => {
-    setState((prev) =>
-      prev.players.some((p) => p.name.toLowerCase() === name.toLowerCase())
+    const player = { id: uid(), name }
+    void updateState((prev) =>
+      prev.players.some((existing) => existing.name.toLowerCase() === name.toLowerCase())
         ? prev
-        : { ...prev, players: [...prev.players, { id: uid(), name }] },
+        : { ...prev, players: [...prev.players, player] },
     )
   }
 
   const renamePlayer = (id: string, name: string) => {
-    setState((prev) => ({ ...prev, players: prev.players.map((p) => (p.id === id ? { ...p, name } : p)) }))
+    void updateState((prev) => ({
+      ...prev,
+      players: prev.players.map((player) => (player.id === id ? { ...player, name } : player)),
+    }))
   }
 
   const deletePlayer = (id: string) => {
-    setState((prev) => ({
-      players: prev.players.filter((p) => p.id !== id),
-      plays: prev.plays.map((play) => ({ ...play, playerIds: play.playerIds.filter((pid) => pid !== id) })),
+    void updateState((prev) => ({
+      players: prev.players.filter((player) => player.id !== id),
+      plays: prev.plays.map((play) => ({ ...play, playerIds: play.playerIds.filter((playerId) => playerId !== id) })),
     }))
   }
 
@@ -71,19 +76,19 @@ export default function App() {
     URL.revokeObjectURL(url)
   }
 
-  const importState = (file: File) => {
-    file.text().then((text) => {
-      try {
-        const parsed = JSON.parse(text) as Partial<AppState>
-        if (!Array.isArray(parsed.players) || !Array.isArray(parsed.plays)) throw new Error('format')
-        const validGameIds = new Set(GAMES.map((g) => g.id))
-        const plays = parsed.plays.filter((p) => p && typeof p.gameId === 'string' && validGameIds.has(p.gameId) && typeof p.date === 'string')
-        if (!window.confirm(`Importer ${plays.length} partie(s) et ${(parsed.players ?? []).length} joueur(s) ? Les données actuelles seront remplacées.`)) return
-        setState({ players: parsed.players, plays })
-      } catch {
-        window.alert("Fichier invalide : ce n'est pas une sauvegarde de l'application.")
-      }
-    })
+  const importState = async (file: File) => {
+    try {
+      const text = await file.text()
+      const decoded = decodeState(JSON.parse(text))
+      if (!decoded.success) throw new Error(decoded.error)
+      const nextState = decoded.state
+
+      if (!window.confirm(`Importer ${nextState.plays.length} partie(s) et ${nextState.players.length} joueur(s) ? Les données actuelles de ce navigateur seront remplacées.`)) return
+      await replaceState(nextState)
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : 'JSON illisible.'
+      window.alert(`Import annulé : ${message}`)
+    }
   }
 
   return (
@@ -114,6 +119,15 @@ export default function App() {
         </div>
       </header>
 
+      {error && (
+        <div
+          className="border-b border-red-900 bg-red-950/60 px-4 py-2 text-center text-xs text-red-200"
+          role="alert"
+        >
+          {error}
+        </div>
+      )}
+
       <main className="mx-auto max-w-6xl px-4 py-4 pb-16">
         {tab === 'games' && <GamesView stats={gameStats} onRecord={setRecordingGame} />}
         {tab === 'stats' && (
@@ -128,6 +142,7 @@ export default function App() {
         <RecordPlayModal
           game={recordingGame}
           players={state.players}
+          error={error}
           onClose={() => setRecordingGame(null)}
           onSave={recordPlay}
         />

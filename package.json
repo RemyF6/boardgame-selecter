@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "npm run test:storage && npm run test:stateUpdates",
+    "test:storage": "node scripts/storage.test.mjs",
+    "test:stateUpdates": "node scripts/stateUpdates.test.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

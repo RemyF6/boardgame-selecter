@@ -153,7 +153,7 @@ export function StatsView({ state, onDeletePlay, onExport, onImport }: Props) {
       <section className="rounded-2xl bg-slate-800/80 p-4 ring-1 ring-slate-700/60">
         <h2 className="mb-1 text-base font-bold text-slate-100">💾 Sauvegarde</h2>
         <p className="mb-3 text-xs text-slate-400">
-          Vos données sont stockées uniquement dans ce navigateur (localStorage). Pensez à exporter régulièrement une copie de secours.
+          Vos données sont synchronisées dans la ludothèque commune. Sans compte, toute personne ayant l’adresse de l’application peut les modifier. Pensez à exporter régulièrement une copie de secours.
         </p>
         <div className="flex flex-wrap gap-2">
           <button onClick={onExport} className="rounded-xl bg-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-600">
