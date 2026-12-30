@@ -54,17 +54,18 @@ npm test         # stockage + mises à jour d'état
 ## Déploiement
 
 Le site est hébergé sur [alwaysdata](https://alwaysdata.com) (offre Free, site « Fichiers statiques »
-servant `/www/`) à l'adresse **https://somy.alwaysdata.net**.
+servant `/www/boardgame-selector/`) à l'adresse **https://somy.alwaysdata.net/boardgame-selector/**.
 
 Le déploiement est automatisé via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) :
 à chaque push sur `main`, GitHub Actions build le projet (`npm run build`) puis synchronise
-`dist/` vers `/www/` sur alwaysdata via rsync sur SSH. Le `.htaccess` du mot de passe est
-préservé par un `--exclude` lors de la synchronisation.
+`dist/` vers `/www/boardgame-selector/` sur alwaysdata via rsync sur SSH. Le `.htaccess`
+du mot de passe est préservé par un `--exclude` lors de la synchronisation.
 
 ### Configuration initiale (une seule fois)
 
 1. Créer un compte alwaysdata `somy` (offre Free) et un site
-   « Fichiers statiques » sur `/www/` avec l'adresse `somy.alwaysdata.net`.
+   « Fichiers statiques » sur `/www/boardgame-selector/` avec l'adresse
+   `somy.alwaysdata.net/boardgame-selector`.
 2. Générer une clé SSH dédiée au déploiement :
    ```bash
    ssh-keygen -t ed25519 -f ~/.ssh/alwaysdata_selector_deploy -N ""
@@ -78,13 +79,13 @@ préservé par un `--exclude` lors de la synchronisation.
 
 ### Mot de passe
 
-Sur le serveur, dans `/www/` (via SSH ou l'éditeur de fichiers alwaysdata) :
+Sur le serveur, dans `/www/boardgame-selector/` (via SSH ou l'éditeur de fichiers alwaysdata) :
 
 - `.htaccess` :
   ```apache
   AuthType Basic
   AuthName "La Ludothèque"
-  AuthUserFile /home/somy/www/.htpasswd
+  AuthUserFile /home/somy/www/boardgame-selector/.htpasswd
   Require valid-user
   ```
 - `.htpasswd` : générer le hash localement puis le copier :

@@ -51,5 +51,5 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$ALWAYSDATA_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           # --exclude protège .htaccess/.htpasswd de la suppression par --delete
-          rsync -avz --delete --exclude='.htaccess' --exclude='.htpasswd' dist/ "$ALWAYSDATA_USER@$ALWAYSDATA_HOST:www/"
-          echo "Site déployé sur https://somy.alwaysdata.net"
+          rsync -avz --delete --exclude='.htaccess' --exclude='.htpasswd' dist/ "$ALWAYSDATA_USER@$ALWAYSDATA_HOST:www/boardgame-selector/"
+          echo "Site déployé sur https://somy.alwaysdata.net/boardgame-selector/"
