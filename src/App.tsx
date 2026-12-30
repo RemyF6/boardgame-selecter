@@ -4,6 +4,7 @@ import type { Player } from './types'
 import { decodeState, uid } from './lib/storage'
 import { appendPlay } from './lib/stateUpdates'
 import { useAppState } from './lib/useAppState'
+import { useGames } from './lib/useGames'
 import { computeGameStats } from './lib/stats'
 import { GamesView } from './components/GamesView'
 import { StatsView } from './components/StatsView'
@@ -20,10 +21,11 @@ const TABS: Array<{ id: Tab; label: string; icon: string }> = [
 
 export default function App() {
   const { state, error, updateState, replaceState } = useAppState()
+  const games = useGames()
   const [tab, setTab] = useState<Tab>('games')
   const [recordingGame, setRecordingGame] = useState<Game | null>(null)
 
-  const gameStats = useMemo(() => computeGameStats(state.plays), [state.plays])
+  const gameStats = useMemo(() => computeGameStats(state.plays, games), [state.plays, games])
 
   const deletePlay = (playId: string) => {
     void updateState((prev) => ({ ...prev, plays: prev.plays.filter((play) => play.id !== playId) }))
@@ -129,9 +131,9 @@ export default function App() {
       )}
 
       <main className="mx-auto max-w-6xl px-4 py-4 pb-16">
-        {tab === 'games' && <GamesView stats={gameStats} onRecord={setRecordingGame} />}
+        {tab === 'games' && <GamesView games={games} stats={gameStats} onRecord={setRecordingGame} />}
         {tab === 'stats' && (
-          <StatsView state={state} onDeletePlay={deletePlay} onExport={exportState} onImport={importState} />
+          <StatsView games={games} state={state} onDeletePlay={deletePlay} onExport={exportState} onImport={importState} />
         )}
         {tab === 'players' && (
           <PlayersView players={state.players} onAdd={addPlayer} onRename={renamePlayer} onDelete={deletePlayer} />

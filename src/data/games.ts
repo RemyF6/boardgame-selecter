@@ -6,6 +6,8 @@ export interface Game {
   durationMin: number
   minAge: number
   image: string
+  /** Description du jeu, alimentée par l'API du boardgame-project (vide si indisponible). */
+  description: string
   /** Position dans le Google Sheet d'origine (1 = tout en haut = joué depuis le plus longtemps). */
   sheetRank: number
 }
@@ -84,6 +86,7 @@ export const GAMES: Game[] = RAW.map(([name, minPlayers, maxPlayers, durationMin
   durationMin,
   minAge,
   image: `images/somy-${slug}.jpg`,
+  description: '',
   sheetRank: i + 1,
 }))
 

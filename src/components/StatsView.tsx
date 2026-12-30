@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { GAMES, GAME_BY_ID } from '../data/games'
+import type { Game } from '../data/games'
 import type { AppState } from '../types'
 import {
   computeGameStats,
@@ -11,18 +11,20 @@ import {
 import { formatDate, relativeDay } from '../lib/format'
 
 interface Props {
+  games: Game[]
   state: AppState
   onDeletePlay: (playId: string) => void
   onExport: () => void
   onImport: (file: File) => void
 }
 
-export function StatsView({ state, onDeletePlay, onExport, onImport }: Props) {
-  const gameStats = useMemo(() => computeGameStats(state.plays), [state.plays])
+export function StatsView({ games, state, onDeletePlay, onExport, onImport }: Props) {
+  const gameStats = useMemo(() => computeGameStats(state.plays, games), [state.plays, games])
+  const gameById = useMemo(() => new Map(games.map((g) => [g.id, g])), [games])
   const playsByPlayer = useMemo(() => countPlaysByPlayer(state.plays), [state.plays])
 
-  const playedGames = GAMES.filter((g) => gameStats.get(g.id)!.count > 0)
-  const neverPlayed = GAMES.filter((g) => gameStats.get(g.id)!.count === 0)
+  const playedGames = games.filter((g) => gameStats.get(g.id)!.count > 0)
+  const neverPlayed = games.filter((g) => gameStats.get(g.id)!.count === 0)
   const ranking = [...playedGames].sort((a, b) => gameStats.get(b.id)!.count - gameStats.get(a.id)!.count)
   const maxCount = ranking.length > 0 ? gameStats.get(ranking[0].id)!.count : 1
   const recentPlays = sortPlaysDesc(state.plays).slice(0, 20)
@@ -34,7 +36,7 @@ export function StatsView({ state, onDeletePlay, onExport, onImport }: Props) {
       {/* Résumé */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SummaryCard label="Parties jouées" value={state.plays.length} icon="🎲" />
-        <SummaryCard label="Jeux différents joués" value={`${playedGames.length}/${GAMES.length}`} icon="🎯" />
+        <SummaryCard label="Jeux différents joués" value={`${playedGames.length}/${games.length}`} icon="🎯" />
         <SummaryCard label="Jamais joués" value={neverPlayed.length} icon="😴" highlight={neverPlayed.length > 0} />
         <SummaryCard label="Joueurs enregistrés" value={state.players.length} icon="👥" />
       </div>
@@ -79,7 +81,7 @@ export function StatsView({ state, onDeletePlay, onExport, onImport }: Props) {
           <ul className="grid gap-2 sm:grid-cols-2">
             {playersRanked.map((p) => {
               const count = playsByPlayer.get(p.id) ?? 0
-              const fav = favoriteGameOf(p.id, state.plays)
+              const fav = favoriteGameOf(p.id, state.plays, games)
               return (
                 <li key={p.id} className="flex items-center gap-3 rounded-xl bg-slate-900/60 p-3 ring-1 ring-slate-700/50">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-lg font-bold text-amber-300">
@@ -121,7 +123,7 @@ export function StatsView({ state, onDeletePlay, onExport, onImport }: Props) {
         ) : (
           <ul className="flex flex-col gap-2">
             {recentPlays.map((p) => {
-              const game = GAME_BY_ID.get(p.gameId)
+              const game = gameById.get(p.gameId)
               return (
                 <li key={p.id} className="flex items-center gap-3 rounded-xl bg-slate-900/60 p-2.5 ring-1 ring-slate-700/50">
                   {game && <img src={game.image} alt="" className="h-10 w-10 rounded-lg object-cover ring-1 ring-slate-600" />}

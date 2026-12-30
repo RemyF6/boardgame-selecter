@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { GAMES, type Game } from '../data/games'
+import type { Game } from '../data/games'
 import type { GameStats } from '../lib/stats'
 import { comparePriority } from '../lib/stats'
 import { GameCard } from './GameCard'
@@ -7,11 +7,12 @@ import { GameCard } from './GameCard'
 type SortKey = 'priority' | 'plays' | 'recent' | 'name'
 
 interface Props {
+  games: Game[]
   stats: Map<string, GameStats>
   onRecord: (game: Game) => void
 }
 
-export function GamesView({ stats, onRecord }: Props) {
+export function GamesView({ games, stats, onRecord }: Props) {
   const [search, setSearch] = useState('')
   const [nbPlayers, setNbPlayers] = useState('')
   const [maxDuration, setMaxDuration] = useState('')
@@ -23,7 +24,7 @@ export function GamesView({ stats, onRecord }: Props) {
     const n = nbPlayers === '' ? null : Number(nbPlayers)
     const dur = maxDuration === '' ? null : Number(maxDuration)
 
-    const list = GAMES.filter((g) => {
+    const list = games.filter((g) => {
       if (q && !g.name.toLowerCase().includes(q)) return false
       if (n !== null && (n < g.minPlayers || n > g.maxPlayers)) return false
       if (dur !== null && g.durationMin > dur) return false
@@ -44,7 +45,7 @@ export function GamesView({ stats, onRecord }: Props) {
       case 'name':
         return list.sort((a, b) => a.name.localeCompare(b.name, 'fr'))
     }
-  }, [search, nbPlayers, maxDuration, sort, stats])
+  }, [games, search, nbPlayers, maxDuration, sort, stats])
 
   const surprise = () => {
     // Tirée au sort parmi les 8 jeux les plus "prioritaires" des résultats filtrés.
@@ -132,7 +133,7 @@ export function GamesView({ stats, onRecord }: Props) {
       )}
 
       <p className="text-xs text-slate-500">
-        {filtered.length} jeu{filtered.length > 1 ? 'x' : ''} affiché{filtered.length > 1 ? 's' : ''} sur {GAMES.length}
+        {filtered.length} jeu{filtered.length > 1 ? 'x' : ''} affiché{filtered.length > 1 ? 's' : ''} sur {games.length}
         {sort === 'priority' && ' — triés du plus "oublié" au plus récent, comme dans votre sheet.'}
       </p>
 

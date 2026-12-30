@@ -1,4 +1,4 @@
-import { GAMES, type Game } from '../data/games'
+import type { Game } from '../data/games'
 import type { AppState, Play } from '../types'
 
 export interface GameStats {
@@ -6,9 +6,9 @@ export interface GameStats {
   lastPlayed: string | null
 }
 
-export function computeGameStats(plays: Play[]): Map<string, GameStats> {
+export function computeGameStats(plays: Play[], games: Game[]): Map<string, GameStats> {
   const map = new Map<string, GameStats>()
-  for (const g of GAMES) map.set(g.id, { count: 0, lastPlayed: null })
+  for (const g of games) map.set(g.id, { count: 0, lastPlayed: null })
   for (const p of plays) {
     const s = map.get(p.gameId)
     if (!s) continue
@@ -27,7 +27,7 @@ export function countPlaysByPlayer(plays: Play[]): Map<string, number> {
 }
 
 /** Jeu préféré d'un joueur (le plus joué en sa présence). */
-export function favoriteGameOf(playerId: string, plays: Play[]): Game | null {
+export function favoriteGameOf(playerId: string, plays: Play[], games: Game[]): Game | null {
   const counts = new Map<string, number>()
   for (const p of plays) {
     if (p.playerIds.includes(playerId)) counts.set(p.gameId, (counts.get(p.gameId) ?? 0) + 1)
@@ -37,7 +37,7 @@ export function favoriteGameOf(playerId: string, plays: Play[]): Game | null {
   for (const [gameId, count] of counts) {
     if (count > bestCount) {
       bestCount = count
-      best = GAMES.find((g) => g.id === gameId) ?? null
+      best = games.find((g) => g.id === gameId) ?? null
     }
   }
   return best
