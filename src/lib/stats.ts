@@ -26,7 +26,11 @@ export function countPlaysByPlayer(plays: Play[]): Map<string, number> {
   return map
 }
 
-/** Jeu préféré d'un joueur (le plus joué en sa présence). */
+/**
+ * Jeu préféré d'un joueur (le plus joué en sa présence).
+ * En cas d'égalité de compteur, le jeu le plus ancien dans le sheet l'emporte
+ * (départage déterministe, cf. issue #6).
+ */
 export function favoriteGameOf(playerId: string, plays: Play[], games: Game[]): Game | null {
   const counts = new Map<string, number>()
   for (const p of plays) {
@@ -34,10 +38,11 @@ export function favoriteGameOf(playerId: string, plays: Play[], games: Game[]): 
   }
   let best: Game | null = null
   let bestCount = 0
-  for (const [gameId, count] of counts) {
-    if (count > bestCount) {
+  for (const g of games) {
+    const count = counts.get(g.id) ?? 0
+    if (count > bestCount || (count === bestCount && count > 0 && g.sheetRank < best!.sheetRank)) {
       bestCount = count
-      best = games.find((g) => g.id === gameId) ?? null
+      best = g
     }
   }
   return best

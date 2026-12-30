@@ -7,10 +7,11 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "npm run test:storage && npm run test:stateUpdates && npm run test:gamesSource",
+    "test": "npm run test:storage && npm run test:stateUpdates && npm run test:stats && npm run test:gamesSource",
     "test:storage": "node scripts/storage.test.mjs",
     "test:stateUpdates": "node scripts/stateUpdates.test.mjs",
-    "test:gamesSource": "node scripts/gamesSource.test.mjs"
+    "test:gamesSource": "node scripts/gamesSource.test.mjs",
+    "test:stats": "node scripts/stats.test.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",
